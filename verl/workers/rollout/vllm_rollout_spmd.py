@@ -53,24 +53,44 @@ def _get_logit_bias(processor: Optional[ProcessorMixin]) -> Optional[dict[int, f
 
 def _process_multi_modal_data(
     multi_modal_data: dict[str, Any], min_pixels: int, max_pixels: int, video_fps: float
-) -> dict[str, Any]:
-    # may convert image path to image object
+) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
+    """
+    兼容原逻辑的最小改动版本：
+    - 返回 (mm_data, mm_kwargs)
+      * image: ({"image": [processed_images]}, None)
+      * video: ({"video": [processed_videos]}, {"fps": sample_fps, "do_sample_frames": False})
+    """
     images, videos = [], []
+    mm_kwargs = None
+
     if "images" in multi_modal_data:
         for image in multi_modal_data["images"]:
             images.append(process_image(image, min_pixels, max_pixels))
 
     if "videos" in multi_modal_data:
-        for video in multi_modal_data["videos"]:
-            videos.append(process_video(video, min_pixels, max_pixels, video_fps))
+        # 记录第一段视频的 fps（vLLM 通常按每样本一个视频使用）
+        first_fps: Optional[float] = None
+        for idx, video in enumerate(multi_modal_data["videos"]):
+            # 兼容带 fps 返回；若项目内函数不支持 return_fps，则回退到原始行为
+            processed, video_fps = process_video(video, return_fps=True)
+            videos.append(processed)
+
+        if len(videos) > 0:
+            # mm_kwargs = {"fps": fps, "do_sample_frames": False} qwen25_vl
+            mm_kwargs = {"do_sample_frames": False}
+
+
 
     if len(images) != 0:
-        return {"image": images}
+        return {"image": images}, None
 
     if len(videos) != 0:
-        return {"video": videos}
+        return {"video": videos}, mm_kwargs
 
-    return None
+    print("!!!!!!aaaaa")
+
+    return None, None
+
 
 
 class vLLMRollout(BaseRollout):

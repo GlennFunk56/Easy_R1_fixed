@@ -78,10 +78,16 @@ def process_image(
 
 
 def process_video(
-    video: str, min_pixels: Optional[int], max_pixels: Optional[int], video_fps: float, return_fps: bool = False
-) -> Union[list[ImageObject], tuple[list[ImageObject], list[float]]]:
-    vision_info = {"video": video, "min_pixels": min_pixels, "max_pixels": max_pixels, "fps": video_fps}
-    return fetch_video(vision_info, return_video_sample_fps=return_fps)
+    video: str, min_pixels: int = 4*32*32, max_pixels: int = 64*32*32, max_frames: int = 128, video_fps: float = 2, return_fps: bool = False
+):
+    vision_info = {"video": video, "min_pixels": min_pixels, "max_pixels": max_pixels, "max_frames": max_frames, "fps": video_fps}
+    return fetch_video(vision_info, image_patch_size=16, return_video_sample_fps=return_fps, return_video_metadata=return_fps)
+
+# def process_video(
+#     video: str, min_pixels: Optional[int], max_pixels: Optional[int], video_fps: float, return_fps: bool = False
+# ) -> Union[list[ImageObject], tuple[list[ImageObject], list[float]]]:
+#     vision_info = {"video": video, "min_pixels": min_pixels, "max_pixels": max_pixels, "fps": video_fps}
+#     return fetch_video(vision_info, return_video_sample_fps=return_fps)
 
 
 class RLHFDataset(Dataset):
